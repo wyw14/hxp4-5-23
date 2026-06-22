@@ -136,6 +136,7 @@ export class OrigamiGame {
     this.setupModelOptions(question);
     this.hideMessage();
     this.updateSubmitState();
+    this.updateFoldableStates();
 
     if (this.nextBtn) {
       this.nextBtn.style.display = 'none';
@@ -205,8 +206,10 @@ export class OrigamiGame {
       this.state.stepsUsed = this.foldStateManager.getCurrentStep();
       this.updateStepsDisplay();
       this.checkFoldComplete();
+      this.updateFoldableStates();
     } else {
       this.origamiSVG?.unfoldLine(lineId, false);
+      this.origamiSVG?.markError(lineId);
       const nextLine = this.foldStateManager.getNextFoldLine();
       if (nextLine) {
         this.showMessage(`请按顺序折叠：第 ${nextLine.order} 步 - ${this.formatFoldType(nextLine.type)}`, 'info');
@@ -221,6 +224,7 @@ export class OrigamiGame {
     if (this.foldStateManager.unfold(lineId)) {
       this.state.stepsUsed = this.foldStateManager.getCurrentStep();
       this.updateStepsDisplay();
+      this.updateFoldableStates();
     } else {
       this.origamiSVG?.foldLine(lineId, false);
       this.showMessage('只能撤销最后一步折痕，请先撤销后面的折痕。', 'info');
@@ -324,6 +328,7 @@ export class OrigamiGame {
 
     this.hideMessage();
     this.updateStepsDisplay();
+    this.updateFoldableStates();
   }
 
   private showHint(): void {
@@ -369,6 +374,11 @@ export class OrigamiGame {
 
   private formatFoldType(type: 'valley' | 'mountain'): string {
     return type === 'valley' ? '谷折' : '山折';
+  }
+
+  private updateFoldableStates(): void {
+    const nextLine = this.foldStateManager?.getNextFoldLine() ?? null;
+    this.origamiSVG?.updateFoldableStates(nextLine?.id ?? null);
   }
 
   private updateUI(): void {

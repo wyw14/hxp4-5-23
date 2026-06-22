@@ -7,6 +7,7 @@ export interface FoldState {
 
 export class OrigamiSVG {
   private svg: SVGSVGElement;
+  private wrapper: HTMLDivElement;
   private paperSize: number;
   private foldLines: FoldLine[];
   private onFold: (lineId: string) => void;
@@ -25,8 +26,11 @@ export class OrigamiSVG {
     this.onFold = onFold;
     this.onUnfold = onUnfold;
 
+    this.wrapper = document.createElement('div');
+    this.wrapper.className = 'origami-wrapper';
+
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    this.svg.setAttribute('viewBox', `0 0 ${this.paperSize} ${this.paperSize + 50}`);
+    this.svg.setAttribute('viewBox', `0 0 ${this.paperSize} ${this.paperSize}`);
     this.svg.setAttribute('class', 'origami-svg');
 
     this.paperGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -34,7 +38,47 @@ export class OrigamiSVG {
     this.svg.appendChild(this.paperGroup);
 
     this.render();
-    container.appendChild(this.svg);
+
+    this.wrapper.appendChild(this.svg);
+    this.wrapper.appendChild(this.createLegend());
+    container.appendChild(this.wrapper);
+  }
+
+  private createLegend(): HTMLDivElement {
+    const legend = document.createElement('div');
+    legend.className = 'fold-legend';
+
+    const title = document.createElement('div');
+    title.className = 'fold-legend-title';
+    title.textContent = '折痕状态图例';
+    legend.appendChild(title);
+
+    const items: Array<{ swatch: string; name: string; desc: string }> = [
+      { swatch: 'valley', name: '谷折', desc: '蓝色实线，向内凹陷折叠' },
+      { swatch: 'mountain', name: '山折', desc: '红色虚线，向外凸起折叠' },
+      { swatch: 'hint', name: '当前提示', desc: '橙色脉动，下一步待折线段' },
+      { swatch: 'completed', name: '已完成', desc: '绿色粗线，已成功折叠' },
+      { swatch: 'unfoldable', name: '不可折叠', desc: '灰色淡线，顺序未到暂不可折' },
+      { swatch: 'error', name: '顺序错误', desc: '红色抖动，折序不正确' }
+    ];
+
+    items.forEach((item) => {
+      const itemEl = document.createElement('div');
+      itemEl.className = 'fold-legend-item';
+
+      const swatch = document.createElement('span');
+      swatch.className = `fold-legend-swatch ${item.swatch}`;
+
+      const text = document.createElement('span');
+      text.className = 'fold-legend-text';
+      text.innerHTML = `<strong>${item.name}</strong>：${item.desc}`;
+
+      itemEl.appendChild(swatch);
+      itemEl.appendChild(text);
+      legend.appendChild(itemEl);
+    });
+
+    return legend;
   }
 
   private render(): void {
@@ -98,43 +142,8 @@ export class OrigamiSVG {
       this.foldStates.set(line.id, false);
     });
 
-    const legend = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    legend.setAttribute('class', 'legend');
-    legend.setAttribute('transform', `translate(10, ${this.paperSize + 20})`);
-
-    const valleyLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    valleyLine.setAttribute('x1', '0');
-    valleyLine.setAttribute('y1', '0');
-    valleyLine.setAttribute('x2', '30');
-    valleyLine.setAttribute('y2', '0');
-    valleyLine.setAttribute('class', 'legend-line valley');
-    legend.appendChild(valleyLine);
-
-    const valleyText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    valleyText.setAttribute('x', '35');
-    valleyText.setAttribute('y', '4');
-    valleyText.setAttribute('class', 'legend-text');
-    valleyText.textContent = '谷折';
-    legend.appendChild(valleyText);
-
-    const mountainLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    mountainLine.setAttribute('x1', '80');
-    mountainLine.setAttribute('y', '0');
-    mountainLine.setAttribute('x2', '110');
-    mountainLine.setAttribute('y2', '0');
-    mountainLine.setAttribute('class', 'legend-line mountain');
-    legend.appendChild(mountainLine);
-
-    const mountainText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    mountainText.setAttribute('x', '115');
-    mountainText.setAttribute('y', '4');
-    mountainText.setAttribute('class', 'legend-text');
-    mountainText.textContent = '山折';
-    legend.appendChild(mountainText);
-
-    this.svg.setAttribute('viewBox', `0 0 ${this.paperSize} ${this.paperSize + 50}`);
-    this.svg.setAttribute('height', String(this.paperSize + 50));
-    this.paperGroup.appendChild(legend);
+    this.svg.setAttribute('viewBox', `0 0 ${this.paperSize} ${this.paperSize}`);
+    this.svg.setAttribute('height', String(this.paperSize));
   }
 
   private toggleFold(lineId: string): void {
@@ -179,6 +188,31 @@ export class OrigamiSVG {
     }
   }
 
+  markError(lineId: string): void {
+    const lineGroup = this.paperGroup.querySelector(`[data-line-id="${lineId}"]`);
+    if (!lineGroup) return;
+
+    lineGroup.classList.add('error');
+    setTimeout(() => {
+      lineGroup.classList.remove('error');
+    }, 800);
+  }
+
+  updateFoldableStates(nextFoldableLineId: string | null): void {
+    this.foldStates.forEach((folded, lineId) => {
+      const lineGroup = this.paperGroup.querySelector(`[data-line-id="${lineId}"]`);
+      if (!lineGroup) return;
+
+      if (folded) {
+        lineGroup.classList.remove('unfoldable');
+      } else if (lineId === nextFoldableLineId) {
+        lineGroup.classList.remove('unfoldable');
+      } else {
+        lineGroup.classList.add('unfoldable');
+      }
+    });
+  }
+
   private updatePaperTransform(): void {
     const paperRect = this.paperGroup.querySelector('.paper');
     if (paperRect) {
@@ -212,6 +246,10 @@ export class OrigamiSVG {
     this.foldLines.forEach(line => {
       this.foldStates.set(line.id, false);
       this.updateLineVisual(line.id, false);
+      const lineGroup = this.paperGroup.querySelector(`[data-line-id="${line.id}"]`);
+      if (lineGroup) {
+        lineGroup.classList.remove('unfoldable', 'error');
+      }
     });
     const paperRect = this.paperGroup.querySelector('.paper');
     if (paperRect) {
@@ -221,6 +259,6 @@ export class OrigamiSVG {
   }
 
   destroy(): void {
-    this.svg.remove();
+    this.wrapper.remove();
   }
 }

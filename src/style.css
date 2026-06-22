@@ -4,6 +4,15 @@
   box-sizing: border-box;
 }
 
+:root {
+  --fold-valley-color: #2196f3;
+  --fold-mountain-color: #f44336;
+  --fold-completed-color: #4caf50;
+  --fold-hint-color: #ff9800;
+  --fold-unfoldable-color: #bdbdbd;
+  --fold-error-color: #ff5722;
+}
+
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -136,15 +145,16 @@ body {
 .fold-line-path {
   stroke-width: 2;
   fill: none;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
 }
 
 .fold-line.valley .fold-line-path {
-  stroke: #2196f3;
+  stroke: var(--fold-valley-color);
   stroke-dasharray: none;
 }
 
 .fold-line.mountain .fold-line-path {
-  stroke: #f44336;
+  stroke: var(--fold-mountain-color);
   stroke-dasharray: 8, 4;
 }
 
@@ -159,11 +169,39 @@ body {
 }
 
 .fold-line.folded .fold-line-path {
-  stroke: #4caf50;
+  stroke: var(--fold-completed-color);
   stroke-width: 3;
 }
 
+.fold-line.unfoldable .fold-line-path {
+  stroke: var(--fold-unfoldable-color);
+  opacity: 0.5;
+}
+
+.fold-line.unfoldable.mountain .fold-line-path {
+  stroke-dasharray: 4, 4;
+}
+
+.fold-line.error .fold-line-path {
+  stroke: var(--fold-error-color);
+  stroke-width: 4;
+  animation: error-shake 0.4s ease-in-out 2;
+}
+
+@keyframes error-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
 .fold-line.hint .fold-line-path {
+  stroke: var(--fold-hint-color);
   animation: hint-pulse 0.5s ease-in-out 4;
 }
 
@@ -189,8 +227,8 @@ body {
 }
 
 .fold-line.folded .order-badge-bg {
-  fill: #4caf50;
-  stroke: #4caf50;
+  fill: var(--fold-completed-color);
+  stroke: var(--fold-completed-color);
 }
 
 .order-badge-text {
@@ -203,26 +241,88 @@ body {
   fill: white;
 }
 
-.legend {
+.fold-legend {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 16px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: #fafafa;
+  border: 1px solid #ececec;
+  border-radius: 10px;
+}
+
+.fold-legend-title {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 2px;
+}
+
+.fold-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #666;
+  line-height: 1.4;
+}
+
+.fold-legend-swatch {
+  display: inline-block;
+  width: 30px;
+  height: 0;
+  flex-shrink: 0;
+  border-top-width: 3px;
+  border-top-style: solid;
+}
+
+.fold-legend-swatch.valley {
+  border-top-color: var(--fold-valley-color);
+}
+
+.fold-legend-swatch.mountain {
+  border-top-color: var(--fold-mountain-color);
+  border-top-style: dashed;
+}
+
+.fold-legend-swatch.hint {
+  border-top-color: var(--fold-hint-color);
+  animation: legend-hint-pulse 1s ease-in-out infinite;
+}
+
+@keyframes legend-hint-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.fold-legend-swatch.completed {
+  border-top-color: var(--fold-completed-color);
+  border-top-width: 4px;
+}
+
+.fold-legend-swatch.unfoldable {
+  border-top-color: var(--fold-unfoldable-color);
+  border-top-style: dashed;
+  opacity: 0.6;
+}
+
+.fold-legend-swatch.error {
+  border-top-color: var(--fold-error-color);
+  border-top-width: 4px;
+}
+
+.fold-legend-text {
   font-size: 12px;
 }
 
-.legend-line {
-  stroke-width: 2;
-}
-
-.legend-line.valley {
-  stroke: #2196f3;
-}
-
-.legend-line.mountain {
-  stroke: #f44336;
-  stroke-dasharray: 6, 3;
-}
-
-.legend-text {
-  fill: #666;
-  font-size: 12px;
+.fold-legend-text strong {
+  color: #333;
 }
 
 .action-buttons {
@@ -381,5 +481,9 @@ body {
 
   .models-container {
     grid-template-columns: 1fr;
+  }
+
+  .fold-legend {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
